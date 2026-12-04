@@ -5,7 +5,7 @@ from config import get_config
 from tracking import HandTracker
 from drawing import draw_skeleton
 from gestures import PinchDetector, CutDetector, RayDetector, PointDetector, ThunderDetector, FireDetector, PositionHistory, \
-    palm_width, hand_size, hand_facing
+    palm_width, hand_facing
 
 MODEL_PATH = ".\\model\\hand_landmarker.task"
 VIEW_SKELETON = True
@@ -35,9 +35,6 @@ def main():
 
         active_label = None
         gesture = None
-        displacement = None
-        in_position = False
-        facing = None
 
         with HandTracker(MODEL_PATH) as tracker:
             while True:
@@ -66,7 +63,6 @@ def main():
                             fire = detectors[label]["fire"]
                             busy = thunder.armored or fire.armored
 
-                            # print(f"Label: {label} | Facing: {facing} | Displacement: {displacement}")
                             if detectors[label]["thunder"].update(hands_by_label[label], ms, in_position, displacement, config["thunder"]):
                                 print(f"Gesture: Thunder | Time: {ms} | Label: {label}")
                             if detectors[label]["fire"].update(hands_by_label[label], ms, facing, label, displacement, config["fire"]):
@@ -75,7 +71,6 @@ def main():
                             result_pinch = detectors[label]["pinch"].update(hands_by_label[label], facing)
                             pinch_active = result_pinch and not busy
                             if pinch_active:
-                                # print(f"Gesture: Pinch | Time: {ms} | Label: {label}")
                                 pass
 
                             result_cut = detectors[label]["cut"].update(hand, pinch_active, palm_size, config["cut"])
@@ -89,8 +84,6 @@ def main():
                         detectors[label]["cut"].reset()
 
                 if active_label is not None:
-                    # print(f"Label: {active_label} | Gesture: {gesture}")
-
                     if active_label not in labels:
                         detectors[active_label][gesture].reset()
                         active_label = None

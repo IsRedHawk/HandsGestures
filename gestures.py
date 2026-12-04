@@ -101,8 +101,6 @@ class PointDetector:
         distance_annular = calc_distance(wrist, annular_tip) / dist_ref
         distance_pinky = calc_distance(wrist, pinky_tip) / dist_ref
 
-        # print(f"Distance Thumb: {distance_thumb} | Extended Index: {distance_extended_index} | Distance Medium: {distance_medium} | Distance Annular: {distance_annular} | Distance Pinky: {distance_pinky}")
-
         result_thumb = self.threshold_thumb.update(distance_thumb)
         result_extended_index = self.threshold_extended_index.update(distance_extended_index)
         result_medium = self.threshold_medium.update(distance_medium)
@@ -342,11 +340,8 @@ class FireDetector:
         result_annular = self.threshold_annular.update(distance_annular)
         result_pinky = self.threshold_pinky.update(distance_pinky)
 
-        # print(f"Distance Thumb: {distance_thumb} | Distance Index: {distance_index} | Distance Medium: {distance_medium} | Distance Annular: {distance_annular} | Distance Pinky: {distance_pinky}")
-
         x_displacement, y_displacement = displacement
         result_vertical_movement = self.threshold_vertical_movement.update(y_displacement)
-        # print(f"X: {x_displacement} | Y: {y_displacement}")
 
         if facing == "Back Palm" and result_thumb and result_index and result_medium and result_annular and result_pinky:
             self.ready = True
