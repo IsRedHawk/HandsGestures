@@ -1,42 +1,65 @@
 import cv2
-import time
-import mediapipe as mp
 
-cap = cv2.VideoCapture(0)
+from config import get_config
+from tracking import HandTracker
+from drawing import draw_skeleton
+from gestures import PinchDetector, RayDetector, hand_facing
 
-BaseOptions = mp.tasks.BaseOptions
-HandLandmarker = mp.tasks.vision.HandLandmarker
-HandLandmarkerOptions = mp.tasks.vision.HandLandmarkerOptions
-VisionRunningMode = mp.tasks.vision.RunningMode
+MODEL_PATH = ".\\model\\hand_landmarker.task"
+VIEW_SKELETON = True
 
-def on_result(result, output_image: mp.Image, timestamp_ms: int):
-    print(f"Detected {len(result.hand_landmarks)} hand(s) at {timestamp_ms} ms")
+def main():
+    try:
+        config = get_config()
+        detectors = {
+            "Left": {"pinch": PinchDetector(config["pinch"]), "ray": RayDetector(config["ray"])},
+            "Right": {"pinch": PinchDetector(config["pinch"]), "ray": RayDetector(config["ray"])}
+        }
+
+        active_label = None
+        gesture = None
+
+        with HandTracker(MODEL_PATH) as tracker:
+            while True:
+                frame = tracker.read_frame()
+                hands = tracker.get_hands()
+
+                labels = [label for label, hand in hands]
+                hands_by_label = {label: hand for label, hand in hands}
+
+                if active_label is not None:
+                    print(f"Label: {active_label} | Gesture: {gesture}")
+                    if active_label not in labels:
+                        detectors[active_label][gesture].reset()
+                        active_label = None
+                        gesture = None
+
+                    elif not detectors[active_label][gesture].update(hands_by_label[active_label]):
+                        active_label = None
+                        gesture = None
+
+                else:
+                    for label, hand in hands:
+                        facing = hand_facing(hand, label, config["orientation"])
+                        print(f"Facing: {facing}")
+                        for gesture_name, detector in detectors[label].items():
+                            if detector.update(hand):
+                                gesture = gesture_name
+                                active_label = label
+                                break
+                        if gesture is not None and active_label is not None:
+                            break
+
+                if VIEW_SKELETON:
+                    draw_skeleton(frame, [hand for label, hand in hands])
+
+                cv2.imshow('frame', frame)
+
+                if cv2.waitKey(1) & 0xFF == ord('q'):
+                    break
+    finally:
+        cv2.destroyAllWindows()
+
 
 if __name__ == '__main__':
-    try:
-        options = HandLandmarkerOptions(
-            base_options=BaseOptions(model_asset_path=".\\model\\hand_landmarker.task"),
-            running_mode=VisionRunningMode.LIVE_STREAM,
-            num_hands=2,
-            result_callback=on_result
-        )
-
-        with HandLandmarker.create_from_options(options) as landmarker:
-            while True:
-                ret, frame = cap.read()
-
-                if ret:
-                    color = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-                    cv2.imshow('frame', frame)
-
-                    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=color)
-                    timestamp_ms = time.monotonic_ns() // 1_000_000
-                    landmarker.detect_async(mp_image, timestamp_ms)
-
-                    if cv2.waitKey(1) & 0xFF == ord('q'):
-                        break
-                else:
-                    raise Exception("Error! Cannot capture video frame")
-    finally:
-        cap.release()
-        cv2.destroyAllWindows()
+    main()

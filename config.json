@@ -1,0 +1,23 @@
+{
+  "orientation": {
+    "dead_zone": 0.004
+  },
+  "pinch": {
+      "pinch_on": 0.18,
+      "pinch_off": 0.25
+  },
+  "ray": {
+      "thumb_on": 0.27,
+      "thumb_off": 0.41,
+      "index_medium_on": 0.16,
+      "index_medium_off":  0.22,
+      "index_extended_on": 1.90,
+      "index_extended_off": 1.81,
+      "medium_extended_on": 1.99,
+      "medium_extended_off": 1.88,
+      "annular_on": 0.70,
+      "annular_off": 0.85,
+      "pinky_on": 0.55,
+      "pinky_off": 0.70
+  }
+}
