@@ -52,6 +52,7 @@ def main():
                 for label, hand in hands:
                     palm_size = palm_width(hand)
                     facing = hand_facing(hand, label, config["orientation"])
+                    server.send_hand(hand, label)
 
                     if config["gesture"]["max_size"] > palm_size > config["gesture"]["min_size"]:
                         histories[label].add(ms, hand[8].x, hand[8].y)
@@ -66,10 +67,10 @@ def main():
                             if detectors[label]["thunder"].update(hand, ms, in_position, displacement,
                                                                   config["thunder"]):
                                 print(f"Gesture: Thunder | Time: {ms} | Label: {label}")
-                                server.send_event("Thunder", label)
+                                server.send_event("thunder", label)
                             if detectors[label]["fire"].update(hand, ms, facing, label, displacement, config["fire"]):
                                 print(f"Gesture: Fire | Time: {ms} | Label: {label}")
-                                server.send_event("Fire", label)
+                                server.send_event("fire", label)
 
                     block_ms = config["cut"]["block_ms"]
                     thunder = detectors[label]["thunder"]
@@ -90,7 +91,7 @@ def main():
                     if result_cut is not None:
                         start, end, length = result_cut
                         print(f"Cut | Lunghezza: {length} | Time: {ms} | Label: {label}")
-                        server.send_event("Cut", label, (start, end, length))
+                        server.send_event("cut", label, (start, end, length))
 
                 for label in histories:
                     if label not in labels:
@@ -113,6 +114,8 @@ def main():
                             if gesture_name not in ("thunder", "fire", "pinch", "cut") and detector.update(hand):
                                 gesture = gesture_name
                                 active_label = label
+                                if gesture_name == "ray":
+                                    server.send_event("ray", label)
                                 break
                         if gesture is not None and active_label is not None:
                             break

@@ -29,9 +29,30 @@ class GestureServer:
         if self.client is None:
             return False
 
-        message = {"gesture": gesture_name,"label": label_name,"data": data}
+        message = {"type": "magic", "gesture": gesture_name,"label": label_name,"data": data}
 
         payload = (json.dumps(message) + "\n").encode("utf-8")
+        try:
+            self.client.sendall(payload)
+            return True
+        except (ConnectionError, OSError):
+            self.client.close()
+            self.client = None
+            return False
+
+    def send_hand(self, hand, label):
+        if self.client is None:
+            return False
+
+        point_list = []
+
+        for point in hand:
+            x, y, z = round(point.x, 4), round(point.y, 4), round(point.z, 4)
+            point_list.append([x, y, z])
+
+        message = {"type": "hand", "label": label, "point_list": point_list}
+        payload = (json.dumps(message) + "\n").encode("utf-8")
+
         try:
             self.client.sendall(payload)
             return True
