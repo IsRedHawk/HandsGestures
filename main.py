@@ -6,6 +6,7 @@ from tracking import HandTracker
 from drawing import draw_skeleton
 from gestures import PinchDetector, CutDetector, RayDetector, PointDetector, ThunderDetector, FireDetector, PositionHistory, \
     palm_width, hand_facing
+from server import GestureServer
 
 MODEL_PATH = ".\\model\\hand_landmarker.task"
 VIEW_SKELETON = True
@@ -33,6 +34,8 @@ def main():
             "Right": PositionHistory(config["gesture"])
         }
 
+        server = GestureServer()
+
         active_label = None
         gesture = None
 
@@ -41,12 +44,14 @@ def main():
                 frame = tracker.read_frame()
                 hands = tracker.get_hands()
                 ms = time.monotonic_ns() // 1_000_000
+                server.accept_client()
 
                 labels = [label for label, hand in hands]
                 hands_by_label = {label: hand for label, hand in hands}
 
                 for label, hand in hands:
                     palm_size = palm_width(hand)
+                    facing = hand_facing(hand, label, config["orientation"])
 
                     if config["gesture"]["max_size"] > palm_size > config["gesture"]["min_size"]:
                         histories[label].add(ms, hand[8].x, hand[8].y)
@@ -57,26 +62,35 @@ def main():
                             detectors[label]["fire"].cooldown(ms, config["fire"])
 
                             in_position = active_label == label and gesture == "point"
-                            facing = hand_facing(hand, label, config["orientation"])
 
-                            thunder = detectors[label]["thunder"]
-                            fire = detectors[label]["fire"]
-                            busy = thunder.armored or fire.armored
-
-                            if detectors[label]["thunder"].update(hands_by_label[label], ms, in_position, displacement, config["thunder"]):
+                            if detectors[label]["thunder"].update(hand, ms, in_position, displacement,
+                                                                  config["thunder"]):
                                 print(f"Gesture: Thunder | Time: {ms} | Label: {label}")
-                            if detectors[label]["fire"].update(hands_by_label[label], ms, facing, label, displacement, config["fire"]):
+                                server.send_event("Thunder", label)
+                            if detectors[label]["fire"].update(hand, ms, facing, label, displacement, config["fire"]):
                                 print(f"Gesture: Fire | Time: {ms} | Label: {label}")
+                                server.send_event("Fire", label)
 
-                            result_pinch = detectors[label]["pinch"].update(hands_by_label[label], facing)
-                            pinch_active = result_pinch and not busy
-                            if pinch_active:
-                                pass
+                    block_ms = config["cut"]["block_ms"]
+                    thunder = detectors[label]["thunder"]
+                    fire = detectors[label]["fire"]
+                    busy = (
+                            thunder.armored or fire.armored
+                            or (thunder.is_cooldown and ms - thunder.cooldown_start < block_ms)
+                            or (fire.is_cooldown and ms - fire.cooldown_start < block_ms)
+                    )
+                    result_pinch = detectors[label]["pinch"].update(hand, facing)
+                    pinch_active = result_pinch and not busy
 
-                            result_cut = detectors[label]["cut"].update(hand, pinch_active, palm_size, config["cut"])
-                            if result_cut is not None:
-                                start, end, length = result_cut
-                                print(f"Cut | Lunghezza: {length} | Time: {ms} | Label: {label}")
+                    cut_size = palm_size
+                    if not (config["gesture"]["max_size"] > palm_size > config["gesture"]["min_size"]):
+                        cut_size = config["cut"]["default_size"]
+
+                    result_cut = detectors[label]["cut"].update(hand, pinch_active, cut_size, config["cut"])
+                    if result_cut is not None:
+                        start, end, length = result_cut
+                        print(f"Cut | Lunghezza: {length} | Time: {ms} | Label: {label}")
+                        server.send_event("Cut", label, (start, end, length))
 
                 for label in histories:
                     if label not in labels:
@@ -112,6 +126,7 @@ def main():
                     break
     finally:
         cv2.destroyAllWindows()
+        server.close()
 
 
 if __name__ == '__main__':

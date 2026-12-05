@@ -89,13 +89,14 @@ class PointDetector:
         wrist = hand[0]
         thumb_tip = hand[4]
         index_tip = hand[8]
+        medium_mid = hand[10]
         medium_tip = hand[12]
         annular_tip = hand[16]
         pinky_tip = hand[20]
 
         dist_ref = hand_size(hand)
 
-        distance_thumb = calc_distance(pinky_tip, thumb_tip) / dist_ref
+        distance_thumb = calc_distance(medium_mid, thumb_tip) / dist_ref
         distance_extended_index = finger_extension(hand, index_tip, dist_ref)
         distance_medium = calc_distance(wrist, medium_tip) / dist_ref
         distance_annular = calc_distance(wrist, annular_tip) / dist_ref
@@ -173,6 +174,7 @@ class CutDetector:
         self.moving = False
         self.start = None
         self.last = None
+        self.size = None
 
     def update(self, hand, pinch_active, palm_size, threshold: dict):
         if pinch_active:
@@ -183,6 +185,7 @@ class CutDetector:
             if not self.armored:
                 self.armored = True
                 self.start = point
+                self.size = palm_size
 
             self.last = point
 
@@ -193,8 +196,8 @@ class CutDetector:
 
         result = None
         if self.armored and self.moving:
-            length = math.dist(self.start, self.last) / palm_size
-            if length > threshold["tolerance"]:
+            length = math.dist(self.start, self.last)
+            if length / self.size > threshold["tolerance"]:
                 result = (self.start, self.last, length)
 
         self.reset()
@@ -205,6 +208,7 @@ class CutDetector:
         self.moving = False
         self.start = None
         self.last = None
+        self.size = None
 
 class RayDetector:
     def __init__(self, threshold: dict):
@@ -216,6 +220,7 @@ class RayDetector:
         self.threshold_pinky = HysteresisThreshold(threshold["pinky_on"], threshold["pinky_off"])
 
     def update(self, hand):
+        wrist = hand[0]
         thumb_tip = hand[4]
         index_tip = hand[8]
         medium_tip = hand[12]
@@ -228,8 +233,8 @@ class RayDetector:
         distance_index_medium = calc_distance(medium_tip, index_tip) / dist_ref
         distance_extended_index = finger_extension(hand, index_tip, dist_ref)
         distance_extended_medium = finger_extension(hand, medium_tip, dist_ref)
-        distance_annular = calc_distance(hand[0], annular_tip) / dist_ref
-        distance_pinky = calc_distance(hand[0], pinky_tip) / dist_ref
+        distance_annular = calc_distance(wrist, annular_tip) / dist_ref
+        distance_pinky = calc_distance(wrist, pinky_tip) / dist_ref
 
         result_thumb = self.threshold_thumb.update(distance_thumb)
         result_index_medium = self.threshold_index_medium.update(distance_index_medium)
