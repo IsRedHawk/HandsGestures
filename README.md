@@ -4,9 +4,7 @@
 
 **Magic Hands** is a gesture-controlled magic game: you stand in front of your webcam, move your hands, and cast spells in a 3D world. This repository contains the **Python tracking module**, the part that looks through the webcam, understands what your hands are doing, and tells the game about it in real time.
 
-The game side (Unreal Engine 5, C++) lives in a separate repository: **[Magic Hands — UE5 project](#)** *(link to be added)*.
-
-<!-- Add a GIF or screenshot here: ![Demo](docs/demo.gif) -->
+The game side (Unreal Engine 5, C++) lives in a separate repository: **[Magic Hands — UE5 project](https://github.com/IsRedHawk/MagicHands)**
 
 ---
 
