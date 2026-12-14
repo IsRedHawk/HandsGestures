@@ -243,6 +243,8 @@ class RayDetector:
         result_annular = self.threshold_annular.update(distance_annular)
         result_pinky = self.threshold_pinky.update(distance_pinky)
 
+        # print(f"Distance Thumb: {distance_thumb} | Distance Index Medium: {distance_index_medium} | Extended Index: {distance_extended_index} | Extended Medium: {distance_extended_medium} | Distance Ring: {distance_annular} | Distance Pinky: {distance_pinky}")
+
         if result_thumb and result_index_medium and result_medium_extended and result_extended_index and result_annular and result_pinky:
             return True
         else:

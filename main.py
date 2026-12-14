@@ -7,11 +7,13 @@ from drawing import draw_skeleton
 from gestures import PinchDetector, CutDetector, RayDetector, PointDetector, ThunderDetector, FireDetector, PositionHistory, \
     palm_width, hand_facing
 from server import GestureServer
+from background_blur import BackgroundBlur
 
 MODEL_PATH = ".\\model\\hand_landmarker.task"
 VIEW_SKELETON = True
 
 def main():
+    server = None
     try:
         config = get_config()
         detectors = {
@@ -33,6 +35,8 @@ def main():
             "Left": PositionHistory(config["gesture"]),
             "Right": PositionHistory(config["gesture"])
         }
+        blur = BackgroundBlur()
+        blur_on = False
 
         server = GestureServer()
 
@@ -53,7 +57,6 @@ def main():
                     palm_size = palm_width(hand)
                     facing = hand_facing(hand, label, config["orientation"])
                     server.send_hand(hand, label)
-
                     if config["gesture"]["max_size"] > palm_size > config["gesture"]["min_size"]:
                         histories[label].add(ms, hand[8].x, hand[8].y)
                         displacement = histories[label].displacement(palm_size)
@@ -64,8 +67,7 @@ def main():
 
                             in_position = active_label == label and gesture == "point"
 
-                            if detectors[label]["thunder"].update(hand, ms, in_position, displacement,
-                                                                  config["thunder"]):
+                            if detectors[label]["thunder"].update(hand, ms, in_position, displacement, config["thunder"]):
                                 print(f"Gesture: Thunder | Time: {ms} | Label: {label}")
                                 server.send_event("thunder", label)
                             if detectors[label]["fire"].update(hand, ms, facing, label, displacement, config["fire"]):
@@ -114,22 +116,28 @@ def main():
                             if gesture_name not in ("thunder", "fire", "pinch", "cut") and detector.update(hand):
                                 gesture = gesture_name
                                 active_label = label
-                                if gesture_name == "ray":
-                                    server.send_event("ray", label)
+                                if gesture_name in ("ray", "point"):
+                                    server.send_event(gesture_name, label)
                                 break
                         if gesture is not None and active_label is not None:
                             break
 
+                display = blur.apply(frame) if blur_on else frame
+
                 if VIEW_SKELETON:
-                    draw_skeleton(frame, [hand for label, hand in hands])
+                    draw_skeleton(display, [hand for label, hand in hands])
 
-                cv2.imshow('frame', frame)
+                cv2.imshow('frame', display)
 
-                if cv2.waitKey(1) & 0xFF == ord('q'):
+                key = cv2.waitKey(1) & 0xFF
+                if key == ord('b'):
+                    blur_on = not blur_on
+                elif key == ord('q'):
                     break
     finally:
         cv2.destroyAllWindows()
-        server.close()
+        if server is not None:
+            server.close()
 
 
 if __name__ == '__main__':

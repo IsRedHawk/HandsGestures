@@ -4,8 +4,8 @@ import mediapipe as mp
 from gestures import calc_distance, palm_width
 from collections import deque
 
-MAX_JUMP = 0.25
-MEMORY_MS = 300
+MAX_JUMP = 0.60
+MEMORY_MS = 700
 VOTES = 10
 
 BaseOptions = mp.tasks.BaseOptions
@@ -30,6 +30,9 @@ class HandTracker:
         )
         self.landmarker = HandLandmarker.create_from_options(options)
         self.cap = cv2.VideoCapture(camera_index)
+        self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter.fourcc(*"MJPG"))
+        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         self.tracked = {}
 
     def _on_result(self, result, output_image, timestamp_ms):
@@ -58,7 +61,16 @@ class HandTracker:
         detections = []
         for landmarks, handedness in zip(self.latest_result.hand_landmarks, self.latest_result.handedness):
             raw_label = HANDEDNESS_FIX[handedness[0].category_name]
-            detections.append((raw_label, landmarks))
+            detections.append((raw_label, landmarks, handedness[0].score))
+
+        detections.sort(key=lambda d: d[2], reverse=True)
+        unique = []
+        for raw_label, landmarks, score in detections:
+            if any(calc_distance(landmarks[0], other[1][0]) < palm_width(other[1]) for other in unique):
+                continue
+            unique.append((raw_label, landmarks, score))
+
+        detections = [(raw_label, landmarks) for raw_label, landmarks, score in unique]
 
         self.tracked = {label: info for label, info in self.tracked.items() if now - info["time"] < MEMORY_MS}
 

@@ -31,16 +31,16 @@
   "ray": {
     "thumb_on": 0.27,
     "thumb_off": 0.41,
-    "index_medium_on": 0.16,
-    "index_medium_off":  0.22,
-    "index_extended_on": 1.81,
-    "index_extended_off": 1.70,
-    "medium_extended_on": 1.91,
-    "medium_extended_off": 1.79,
-    "annular_on": 0.70,
-    "annular_off": 0.85,
-    "pinky_on": 0.60,
-    "pinky_off": 0.72
+    "index_medium_on": 0.20,
+    "index_medium_off":  0.32,
+    "index_extended_on": 1.78,
+    "index_extended_off": 1.68,
+    "medium_extended_on": 1.90,
+    "medium_extended_off": 1.78,
+    "annular_on": 0.75,
+    "annular_off": 0.90,
+    "pinky_on": 0.71,
+    "pinky_off": 0.81
   },
   "thunder": {
     "vertical_movement_on": 0.8,
